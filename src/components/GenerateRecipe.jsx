@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
-import { generateNewRecipe } from '../data/mockRecipes';
+import { ArrowLeft, Sparkles, Loader2, ChefHat, ImageIcon, DatabaseIcon } from 'lucide-react';
 import './GenerateRecipe.css';
 
-const GenerateRecipe = ({ onClose, onGenerated }) => {
+const GenerateRecipe = ({ onClose, onGenerated, isGenerating, generationProgress }) => {
   const [prompt, setPrompt] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
 
   // Scroll to top when opening page
   useEffect(() => {
@@ -15,19 +13,10 @@ const GenerateRecipe = ({ onClose, onGenerated }) => {
   const handleGenerate = async () => {
     if (!prompt.trim() || isGenerating) return;
     
-    setIsGenerating(true);
     try {
-      const newRecipe = await generateNewRecipe(prompt);
-      if (newRecipe) {
-        newRecipe.description = `Inspired by: "${prompt}". ${newRecipe.description || ''}`;
-        onGenerated(newRecipe);
-      } else {
-        throw new Error("Failed to generate recipe.");
-      }
+      await onGenerated(prompt);
     } catch (error) {
       console.error(error);
-    } finally {
-      setIsGenerating(false);
     }
   };
 
@@ -59,22 +48,29 @@ const GenerateRecipe = ({ onClose, onGenerated }) => {
           />
         </div>
 
-        <div className="generate-footer">
-          <button 
-            className={`generate-submit-btn ${!prompt.trim() ? 'disabled' : ''}`}
-            onClick={handleGenerate}
-            disabled={!prompt.trim() || isGenerating}
-          >
-            {isGenerating ? (
-              <>
-                <Loader2 size={20} className="spinner" />
-                <span>Crafting Recipe...</span>
-              </>
-            ) : (
+        {isGenerating ? (
+          <div className="generation-progress">
+            <div className="progress-icon">
+              {generationProgress.includes("Generating") && <ChefHat size={48} />}
+              {generationProgress.includes("Finding") && <ImageIcon size={48} />}
+              {generationProgress.includes("Saving") && <DatabaseIcon size={48} />}
+            </div>
+            <p className="progress-text">{generationProgress}</p>
+            <div className="progress-bar">
+              <div className="progress-fill"></div>
+            </div>
+          </div>
+        ) : (
+          <div className="generate-footer">
+            <button 
+              className={`generate-submit-btn ${!prompt.trim() ? 'disabled' : ''}`}
+              onClick={handleGenerate}
+              disabled={!prompt.trim() || isGenerating}
+            >
               <span>Generate Recipe</span>
-            )}
-          </button>
-        </div>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,15 +4,25 @@ import FilterBar from './components/FilterBar';
 import RecipeFeed from './components/RecipeFeed';
 import RecipeDetail from './components/RecipeDetail';
 import GenerateRecipe from './components/GenerateRecipe';
-import { mockRecipes, generateNewRecipe } from './data/mockRecipes';
+import { fetchRecipesFromDatabase, generateNewRecipe } from './data/mockRecipes';
 
 function App() {
-  const [recipes, setRecipes] = useState(mockRecipes);
+  const [recipes, setRecipes] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState("");
+
+  // Fetch recipes from the database on component mount
+  useEffect(() => {
+    const fetchRecipes = async () => {
+      const dbRecipes = await fetchRecipesFromDatabase();
+      setRecipes(dbRecipes);
+    };
+    fetchRecipes();
+  }, []);
 
   // Filter recipes based on search and active filter
   const filteredRecipes = recipes.filter(recipe => {
@@ -24,19 +34,24 @@ function App() {
     return matchesFilter && matchesSearch;
   });
 
-  const handleLoadMore = async () => {
+  const handleGenerateRecipe = async (prompt) => {
     if (isGenerating) return;
     setIsGenerating(true);
+    setGenerationProgress("");
     
     try {
-      const newRecipe = await generateNewRecipe();
+      const newRecipe = await generateNewRecipe(prompt, (progress) => {
+        setGenerationProgress(progress);
+      });
       if (newRecipe) {
-        setRecipes(prev => [...prev, newRecipe]);
+        setRecipes(prev => [newRecipe, ...prev]);
+        setSelectedRecipe(newRecipe);
       }
     } catch (error) {
       console.error("Failed to generate recipe", error);
     } finally {
       setIsGenerating(false);
+      setIsGenerateModalOpen(false);
     }
   };
 
@@ -50,11 +65,9 @@ function App() {
       ) : isGenerateModalOpen ? (
         <GenerateRecipe 
           onClose={() => setIsGenerateModalOpen(false)}
-          onGenerated={(newRecipe) => {
-            setRecipes(prev => [newRecipe, ...prev]);
-            setIsGenerateModalOpen(false);
-            setSelectedRecipe(newRecipe);
-          }}
+          onGenerated={handleGenerateRecipe}
+          isGenerating={isGenerating}
+          generationProgress={generationProgress}
         />
       ) : (
         <>
@@ -67,7 +80,7 @@ function App() {
             recipes={filteredRecipes} 
             onRecipeClick={setSelectedRecipe}
             isGenerating={isGenerating}
-            onLoadMore={handleLoadMore}
+            generationProgress={generationProgress}
           />
         </>
       )}

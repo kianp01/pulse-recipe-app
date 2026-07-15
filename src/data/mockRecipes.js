@@ -104,10 +104,11 @@ export const mockRecipes = [
 ];
 
 // Simulate AI delay for generating a new recipe
-export const generateNewRecipe = async (prompt = "Surprise me with a delicious, unique, and highly-rated recipe.") => {
+export const generateNewRecipe = async (prompt = "Surprise me with a delicious, unique, and highly-rated recipe.", onProgress) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       // call mistral api to generate recipe using their openai-compatible endpoint
+      onProgress && onProgress("Generating recipe with AI...");
       fetch("https://api.mistral.ai/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -117,13 +118,13 @@ export const generateNewRecipe = async (prompt = "Surprise me with a delicious, 
         body: JSON.stringify({
           model: "mistral-small-2603",
           messages: [
-            { role: "system", content: "You are a recipe generation assistant. Return a JSON object with the following keys: title, description, image, time, servings, difficulty, tags, ingredients, steps." },
+            { role: "system", content: "You are a recipe generation assistant. Return a JSON object with the following keys: title, description, image, time, servings, difficulty, tags, ingredients, steps. For the image, describe a specific dish in detail so we can find a matching photo." },
             { role: "user", content: prompt }
           ]
         })
       })
         .then(response => response.json())
-        .then(data => {
+        .then(async (data) => {
           console.log("Data: ", data);
           try {
             let rawContent = data.choices[0].message.content;
@@ -146,7 +147,16 @@ export const generateNewRecipe = async (prompt = "Surprise me with a delicious, 
               );
             }
 
-            resolve(recipeObj);
+            // Find a matching image using Unsplash API
+            onProgress && onProgress("Finding the perfect image...");
+            const imageUrl = await findRecipeImage(recipeObj.title, recipeObj.description);
+            recipeObj.image = imageUrl || "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&q=80&w=800";
+
+            // Save the recipe to the database
+            onProgress && onProgress("Saving recipe to database...");
+            const savedRecipe = await saveRecipeToDatabase(recipeObj);
+
+            resolve(savedRecipe);
           } catch (e) {
             console.error("Failed to parse JSON response:", e);
             // Optionally, handle the error gracefully or throw
@@ -159,4 +169,52 @@ export const generateNewRecipe = async (prompt = "Surprise me with a delicious, 
         });
     });
   });
+};
+
+// Function to save recipe to the database
+const saveRecipeToDatabase = async (recipe) => {
+  try {
+    const response = await fetch('/api/saveRecipe', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ recipe }),
+    });
+    const data = await response.json();
+    return data.recipe;
+  } catch (error) {
+    console.error('Error saving recipe to database:', error);
+    return recipe;
+  }
+};
+
+// Function to find a recipe image using Unsplash API
+const findRecipeImage = async (title, description) => {
+  try {
+    const query = `${title} ${description}`;
+    const response = await fetch(
+      `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&client_id=${process.env.UNSPLASH_ACCESS_KEY}&per_page=1`
+    );
+    const data = await response.json();
+    if (data.results && data.results.length > 0) {
+      return data.results[0].urls.regular;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching image from Unsplash:', error);
+    return null;
+  }
+};
+
+// Function to fetch all recipes from the database
+export const fetchRecipesFromDatabase = async () => {
+  try {
+    const response = await fetch('/api/getRecipes');
+    const data = await response.json();
+    return data.recipes || [];
+  } catch (error) {
+    console.error('Error fetching recipes from database:', error);
+    return [];
+  }
 };
