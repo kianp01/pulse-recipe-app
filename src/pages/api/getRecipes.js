@@ -1,9 +1,4 @@
-import { Redis } from '@upstash/redis';
-
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN,
-});
+import { Pool } from '@neondatabase/serverless';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -11,18 +6,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Retrieve all recipe IDs from Upstash Redis
-    const recipeIds = await redis.lrange('recipes', 0, -1);
-    
-    // Fetch each recipe by ID
-    const recipes = await Promise.all(
-      recipeIds.map(async (id) => {
-        const recipe = await redis.hgetall(`recipe:${id}`);
-        return { id, ...recipe };
-      })
-    );
+    const pool = new Pool({
+      connectionString: process.env.POSTGRES_URL,
+    });
 
-    return res.status(200).json({ success: true, recipes });
+    // Retrieve all recipes from the database
+    const result = await pool.query('SELECT * FROM recipes ORDER BY created_at DESC');
+
+    await pool.end();
+
+    return res.status(200).json({ success: true, recipes: result.rows });
   } catch (error) {
     console.error('Error fetching recipes:', error);
     return res.status(500).json({ error: 'Failed to fetch recipes' });
