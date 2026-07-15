@@ -189,20 +189,25 @@ const saveRecipeToDatabase = async (recipe) => {
   }
 };
 
-// Function to find a recipe image using Unsplash API
+// Function to find a recipe image using Pexels API
 const findRecipeImage = async (title, description) => {
   try {
-    const query = `${title} ${description}`;
+    const query = `${title} ${description} food`;
     const response = await fetch(
-      `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&client_id=${process.env.UNSPLASH_ACCESS_KEY}&per_page=1`
+      `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=1`,
+      {
+        headers: {
+          Authorization: process.env.PEXELS_API_KEY,
+        },
+      }
     );
     const data = await response.json();
-    if (data.results && data.results.length > 0) {
-      return data.results[0].urls.regular;
+    if (data.photos && data.photos.length > 0) {
+      return data.photos[0].src.large;
     }
     return null;
   } catch (error) {
-    console.error('Error fetching image from Unsplash:', error);
+    console.error('Error fetching image from Pexels:', error);
     return null;
   }
 };
