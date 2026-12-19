@@ -34,6 +34,9 @@ export async function* streamChat({ messages, json = false, temperature = 0.7, m
     const detail = await response.text().catch(() => '');
     console.error(`Mistral API error ${response.status}: ${detail.slice(0, 500)}`);
     if (response.status === 401) throw new HttpError(502, 'The AI kitchen rejected our credentials (check MISTRAL_API_KEY).');
+    if (response.status === 402) {
+      throw new HttpError(503, 'The kitchen is closed: the Mistral account behind Pulse has no active API plan yet.');
+    }
     if (response.status === 429) throw new HttpError(429, 'The AI kitchen is slammed right now. Give it a few seconds and try again.');
     if (/model/i.test(detail) && response.status < 500) {
       throw new HttpError(502, 'The configured Mistral model was not accepted (check MISTRAL_MODEL).');
