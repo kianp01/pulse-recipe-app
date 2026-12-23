@@ -1,0 +1,440 @@
+/* ==========================================================================
+   Home: the question, the order ticket, and what's on the pass
+   ========================================================================== */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-top: clamp(24px, 5vw, 64px);
+  padding-bottom: 32px;
+}
+
+@media (min-width: 980px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  /* The ticket hangs lower than the headline: a deliberate break from the baseline. */
+  .hero__ticket {
+    margin-top: 64px;
+  }
+}
+
+.hero__title {
+  max-width: 8ch;
+  font-size: clamp(3.6rem, 11vw, 8.6rem);
+  line-height: 0.86;
+  letter-spacing: -0.015em;
+  /* Condensed type at this size closes up word gaps; open them back up. */
+  word-spacing: 0.08em;
+}
+
+.hero__lede {
+  max-width: 44ch;
+  margin-top: 22px;
+  font-size: 1.1rem;
+  color: var(--ink-2);
+}
+
+/* Composer: a blank order ticket ------------------------------------------ */
+.composer {
+  padding: 18px 18px 12px 20px;
+}
+
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 68px;
+  padding: 6px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--ticket-ink);
+  font-size: 1.22rem;
+  line-height: 1.45;
+}
+
+.composer textarea::placeholder {
+  color: #8a8a84;
+}
+
+/* The torn-edge mask clips outlines, so focus is drawn inside the ticket: the rule under the
+   order firms up into a solid ink line, and the header darkens. */
+.composer:focus-within .ticket__head {
+  color: var(--ticket-ink);
+}
+
+.composer:has(textarea:focus-visible) .composer__bar {
+  border-top: 2px solid var(--ticket-ink);
+  padding-top: 11.5px;
+}
+
+.composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1.5px dotted var(--ticket-rule);
+}
+
+.composer__options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Controls on the ticket always use paper colours, whatever the theme. */
+.composer .pill-select,
+.composer .stepper {
+  background: #f0f0ea;
+  color: var(--ticket-ink);
+}
+
+.composer .stepper button {
+  color: var(--ticket-ink);
+}
+
+.composer .stepper button:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.composer .stepper output {
+  min-width: 84px;
+  font-size: 0.86rem;
+}
+
+.composer .icon-btn {
+  color: var(--ticket-ink);
+}
+
+.composer .icon-btn:hover {
+  background: #f0f0ea;
+}
+
+.composer__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.composer__submit {
+  padding: 0 22px 0 18px;
+}
+
+.pill-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  min-height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill-select:focus-within {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill-select select {
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill-select__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.ideas__label {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--ink-3);
+}
+
+.cooking-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--pass);
+  color: #f3f3ee;
+  font-family: var(--font-mono);
+}
+
+.cooking-banner span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   Fresh off the pass
+   ========================================================================== */
+.discover {
+  padding-top: 48px;
+}
+
+.discover__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-top: 20px;
+  border-top: 2px solid var(--ink);
+}
+
+.discover__head h2 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+.discover__head p {
+  max-width: 52ch;
+  margin-top: 6px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 340px);
+  min-height: 46px;
+  padding: 0 6px 0 16px;
+  border-radius: var(--pill);
+  background: var(--bg-elev);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  color: var(--ink-3);
+  transition: box-shadow 0.15s;
+}
+
+.search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.search input::placeholder {
+  color: var(--ink-3);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .ideas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ideas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ideas,
+  .filters {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .composer {
+    padding: 14px 12px 10px 14px;
+  }
+
+  .composer textarea {
+    font-size: 1.1rem;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+  gap: clamp(16px, 2.4vw, 28px);
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+/* ==========================================================================
+   Recipe card
+   ========================================================================== */
+.card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md), inset 0 0 0 1px var(--line);
+}
+
+.card__link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.card__link:focus-visible {
+  outline-offset: -3px;
+}
+
+.card__cover {
+  aspect-ratio: 4 / 3;
+}
+
+.card__body {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 18px;
+}
+
+.card__title {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* Hover draws an underline under the dish name, like a pen ticking an order. */
+.card__title span {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.3s var(--ease);
+}
+
+.card:hover .card__title span,
+.card__link:focus-visible .card__title span {
+  background-size: 100% 2px;
+}
+
+.card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--ink-3);
+}
+
+.card__meta span + span::before {
+  content: '·';
+  margin-right: 10px;
+}
+
+.card__save {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+
+.card__save:hover:not(:disabled) {
+  background: var(--bg-elev);
+}
+
+.card__badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.save-btn.is-saved {
+  color: var(--accent);
+}
+
+.save-btn.is-saved svg {
+  animation: pop 0.35s var(--snap);
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+.card--skeleton {
+  pointer-events: none;
+}

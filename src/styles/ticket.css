@@ -1,0 +1,345 @@
+/* ==========================================================================
+   The ticket system: paper tickets, the printer, stamps, menu-board covers.
+   Tickets are always white thermal paper with ink, in light and dark themes.
+   ========================================================================== */
+.ticket {
+  --z: 9px;
+  position: relative;
+  padding-bottom: calc(14px + var(--z));
+  border-radius: 2px;
+  background: var(--ticket);
+  color: var(--ticket-ink);
+  /* A torn, zig-zag bottom edge. */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+}
+
+/* The mask clips box-shadows, so the paper's shadow lives on the wrapper. */
+.hero__ticket,
+.printer {
+  filter: drop-shadow(0 1px 1px rgba(20, 20, 18, 0.14)) drop-shadow(0 14px 24px rgba(20, 20, 18, 0.12));
+}
+
+.ticket__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1.5px dotted var(--ticket-rule);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ticket-muted);
+  transition: color 0.2s;
+}
+
+/* ==========================================================================
+   Menu-board covers (no photo)
+   ========================================================================== */
+.cover-board {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 18px 20px;
+  background: #1e1e1d;
+  color: #f3f3ee;
+}
+
+.cover-board[data-tone='basil'] {
+  background: #2e5e4e;
+}
+
+.cover-board[data-tone='butcher'] {
+  background: var(--butcher);
+  color: #1e1e1e;
+}
+
+.cover-board__meta {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  opacity: 0.85;
+}
+
+.cover-board__title {
+  max-width: 16ch;
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-size: clamp(1.8rem, 3.4vw, 2.7rem);
+  font-weight: 800;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.recipe-hero.cover-board {
+  padding: clamp(20px, 4vw, 44px);
+}
+
+.recipe-hero.cover-board .cover-board__title {
+  max-width: 14ch;
+  font-size: clamp(2.8rem, 8vw, 6.4rem);
+}
+
+/* ==========================================================================
+   The pass: generation prints a ticket on the ink field
+   ========================================================================== */
+.pass {
+  min-height: calc(100dvh - var(--header-h));
+  padding: 32px 0 calc(var(--tabbar-h) + 56px);
+  background: var(--pass);
+  color: #f3f3ee;
+}
+
+.pass__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .pass__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+    gap: 64px;
+  }
+
+  .pass__side {
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+  }
+}
+
+.pass__label {
+  font-family: var(--font-mono);
+  color: #9a9a92;
+}
+
+.pass__title {
+  margin: 8px 0 22px;
+  font-size: clamp(2.8rem, 7.5vw, 6rem);
+  line-height: 0.88;
+}
+
+.pass__note {
+  max-width: 46ch;
+  color: #c4c4bc;
+}
+
+.pass__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.pass__stages {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+}
+
+.pass__stages li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #77776f;
+}
+
+.pass__stages li > span:first-child {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.pass__stages li.is-active {
+  color: #f3f3ee;
+}
+
+.pass__stages li.is-active > span:first-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  animation: blink 1s steps(1) infinite;
+}
+
+.pass__stages li.is-done {
+  color: #9a9a92;
+  text-decoration: line-through;
+}
+
+.pass__stages li.is-done > span:first-child {
+  background: currentColor;
+}
+
+.btn-on-dark {
+  background: transparent;
+  color: #f3f3ee;
+  box-shadow: inset 0 0 0 1.5px rgba(243, 243, 238, 0.32);
+}
+
+.btn-on-dark:hover:not(:disabled) {
+  background: rgba(243, 243, 238, 0.08);
+}
+
+/* The printer: a slot the ticket feeds out of */
+.printer {
+  position: relative;
+  padding-top: 10px;
+}
+
+.printer__slot {
+  position: absolute;
+  top: 0;
+  left: -14px;
+  right: -14px;
+  z-index: 1;
+  height: 14px;
+  border-radius: 4px;
+  background: #2c2c28;
+  box-shadow: inset 0 -3px 0 #000;
+}
+
+.ticket--print {
+  padding: 22px 22px calc(30px + var(--z));
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.ticket__time {
+  font-size: 0.84rem;
+  color: var(--ticket-muted);
+}
+
+.ticket__rule {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1.5px dotted var(--ticket-rule);
+}
+
+.ticket__request {
+  font-style: italic;
+  color: var(--ticket-muted);
+  overflow-wrap: anywhere;
+}
+
+.ticket__title {
+  font-family: var(--font-mono);
+  font-stretch: 100%;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--ticket-ink);
+}
+
+.ticket__meta,
+.ticket__desc {
+  margin-top: 6px;
+  color: var(--ticket-muted);
+}
+
+.ticket__items {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket__items li {
+  display: grid;
+  grid-template-columns: 9ch 1fr;
+  gap: 10px;
+}
+
+.ticket__qty {
+  font-weight: 700;
+}
+
+.ticket__steps {
+  display: grid;
+  gap: 8px;
+  padding-left: 2.4ch;
+}
+
+.ticket__waiting {
+  color: var(--ticket-muted);
+}
+
+.ticket__cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-top: 8px;
+  background: var(--ticket-ink);
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Each new line feeds out of the print head. */
+.print-line {
+  animation: feed 0.18s steps(3) both;
+}
+
+@keyframes feed {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Stamps: ORDER UP, SERVED, 86'd. The accent's biggest moment.
+   ========================================================================== */
+.stamp {
+  position: absolute;
+  top: 38%;
+  right: 18px;
+  padding: 6px 16px 4px;
+  border: 3.5px solid var(--accent);
+  border-radius: 4px;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-size: 2.8rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: rotate(-9deg);
+  mix-blend-mode: multiply;
+  animation: thump 0.38s var(--snap) both;
+}
+
+.stamp--void {
+  top: 28%;
+}
+
+.stamp--served {
+  position: static;
+  margin-bottom: 10px;
+  font-size: clamp(3.2rem, 9vw, 4.6rem);
+  mix-blend-mode: normal;
+}
+
+@keyframes thump {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(2.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-line,
+  .stamp {
+    animation: none;
+  }
+}
