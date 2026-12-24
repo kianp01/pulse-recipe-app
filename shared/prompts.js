@@ -1,5 +1,8 @@
-import { DIETS, compactRecipe } from '../../shared/recipe.js';
-import { cleanText } from './http.js';
+// Prompts for the recipe writer and "Ask Pulse". Shared, because the browser talks to the
+// free AI directly (each cook gets their own quota) and the server uses them for its fallback.
+import { DIETS, compactRecipe } from './recipe.js';
+
+const cleanText = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 const DIET_IDS = new Set(DIETS.map((d) => d.id));
 

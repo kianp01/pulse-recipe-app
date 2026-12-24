@@ -562,3 +562,9 @@
     border-top: 1.5px dotted var(--line-strong);
   }
 }
+
+.ask__notice {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--ink-3);
+}

@@ -5,12 +5,11 @@
 //   { type: "delta", text }      raw model output, for live previews
 //   { type: "done", recipe }
 //   { type: "error", error }
-import { normalizeRecipe, parseModelJson } from '../shared/recipe.js';
-import { databaseConfigured, insertRecipe } from './_lib/db.js';
+import { normalizeRecipe } from '../shared/recipe.js';
 import { HttpError, cleanText, rateLimit, readJson, sendJson, startEventStream } from './_lib/http.js';
-import { mistralConfigured, streamChat } from './_lib/mistral.js';
-import { findPhoto } from './_lib/photos.js';
-import { buildRecipeMessages } from './_lib/prompts.js';
+import { aiConfigured, streamChat } from './_lib/ai.js';
+import { finishRecipe } from './_lib/finish.js';
+import { buildRecipeMessages } from '../shared/prompts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
@@ -28,8 +27,8 @@ export default async function handler(req, res) {
   const remix = baseRecipe && instruction && baseRecipe.ingredients.length ? { recipe: baseRecipe, instruction } : null;
 
   if (!prompt && !remix) return sendJson(res, 400, { error: 'Tell Pulse what you feel like cooking.' });
-  if (!mistralConfigured()) {
-    return sendJson(res, 503, { error: 'Recipe generation is not set up yet: add MISTRAL_API_KEY to the server environment.' });
+  if (!aiConfigured(req)) {
+    return sendJson(res, 503, { error: 'No AI provider is available: check AI_PROVIDERS in the server environment.' });
   }
   if (!rateLimit(req, { name: 'generate', limit: 15, windowMs: 10 * 60_000 })) {
     return sendJson(res, 429, { error: "You're cooking up a storm! Give it a few minutes before creating another recipe." });
@@ -53,41 +52,30 @@ export default async function handler(req, res) {
 
     let text = '';
     for await (const delta of streamChat({
+      req,
       messages,
       json: true,
       temperature: remix ? 0.6 : 0.8,
       maxTokens: 3000,
       signal: controller.signal,
+      budgetMs: 70_000,
+      onWait: (ms) =>
+        send({
+          type: 'notice',
+          text: ms
+            ? `The free kitchen is busy. Your order is next, in about ${Math.ceil(ms / 1000)} seconds.`
+            : 'The free kitchen is busy. Your order is in the queue and will start printing shortly.',
+        }),
     })) {
       text += delta;
       send({ type: 'delta', text: delta });
     }
 
-    const raw = parseModelJson(text);
-    let recipe = raw && normalizeRecipe({
-      ...raw,
+    const recipe = await finishRecipe(text, {
       prompt: remix ? instruction : prompt,
       remixOf: remix ? { id: body.remix.recipe.id, title: baseRecipe.title } : null,
-      createdAt: new Date().toISOString(),
+      onStage: (stage) => send({ type: 'stage', stage }),
     });
-    if (!recipe || recipe.ingredients.length < 2 || recipe.steps.length < 2) {
-      throw new HttpError(502, 'That recipe came out of the oven a little burnt. Please try again.');
-    }
-
-    send({ type: 'stage', stage: 'photo' });
-    const photo = await findPhoto(recipe.photoQuery, recipe.title);
-    if (photo) recipe = { ...recipe, ...photo };
-
-    if (databaseConfigured()) {
-      send({ type: 'stage', stage: 'saving' });
-      try {
-        recipe = await insertRecipe(recipe);
-      } catch (error) {
-        console.error('Could not save recipe:', error);
-      }
-    }
-    if (!recipe.id) recipe.id = `local-${Date.now().toString(36)}`;
-
     send({ type: 'done', recipe });
   } catch (error) {
     if (controller.signal.aborted) return res.end();

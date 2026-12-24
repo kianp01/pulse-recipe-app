@@ -89,7 +89,8 @@ export default function SettingsSheet({ onClose }) {
         </section>
 
         <p className="settings__privacy muted small">
-          No account needed. Your preferences, saved recipes and grocery list stay on this device.
+          No account needed. Your preferences, saved recipes and grocery list stay on this device. Recipe requests and
+          questions go to the free AI at Pollinations.ai, and the recipes it writes are shared in the Pulse feed.
         </p>
         <button type="button" className="btn btn-ink btn-block" onClick={onClose}>
           Done
