@@ -14,7 +14,7 @@ import { toast } from './toast.js';
  * stage: writing | photo | saving
  */
 export const generationStore = createStore({
-  status: 'idle', request: null, preview: null, stage: null, recipe: null, error: null, startedAt: 0, orderNumber: 1,
+  status: 'idle', request: null, preview: null, stage: null, notice: null, recipe: null, error: null, startedAt: 0, orderNumber: 1,
 });
 
 /** The composer's draft, kept so "Edit request" can bring it back. */
@@ -33,6 +33,7 @@ export function startGeneration(request) {
     request,
     preview: null,
     stage: 'writing',
+    notice: null,
     recipe: null,
     error: null,
     startedAt: Date.now(),
@@ -60,7 +61,10 @@ export function startGeneration(request) {
       signal: ctrl.signal,
       onEvent(event) {
         if (controller !== ctrl) return;
-        if (event.type === 'delta') {
+        if (event.type === 'notice') {
+          generationStore.set((s) => ({ ...s, notice: event.text }));
+        } else if (event.type === 'delta') {
+          if (!text) generationStore.set((s) => (s.notice ? { ...s, notice: null } : s));
           text += event.text;
           pending ??= setTimeout(flushPreview, 60);
         } else if (event.type === 'stage') {

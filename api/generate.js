@@ -8,7 +8,7 @@
 import { normalizeRecipe, parseModelJson } from '../shared/recipe.js';
 import { databaseConfigured, insertRecipe } from './_lib/db.js';
 import { HttpError, cleanText, rateLimit, readJson, sendJson, startEventStream } from './_lib/http.js';
-import { mistralConfigured, streamChat } from './_lib/mistral.js';
+import { aiConfigured, streamChat } from './_lib/ai.js';
 import { findPhoto } from './_lib/photos.js';
 import { buildRecipeMessages } from './_lib/prompts.js';
 
@@ -28,8 +28,8 @@ export default async function handler(req, res) {
   const remix = baseRecipe && instruction && baseRecipe.ingredients.length ? { recipe: baseRecipe, instruction } : null;
 
   if (!prompt && !remix) return sendJson(res, 400, { error: 'Tell Pulse what you feel like cooking.' });
-  if (!mistralConfigured()) {
-    return sendJson(res, 503, { error: 'Recipe generation is not set up yet: add MISTRAL_API_KEY to the server environment.' });
+  if (!aiConfigured(req)) {
+    return sendJson(res, 503, { error: 'No AI provider is available: check AI_PROVIDERS in the server environment.' });
   }
   if (!rateLimit(req, { name: 'generate', limit: 15, windowMs: 10 * 60_000 })) {
     return sendJson(res, 429, { error: "You're cooking up a storm! Give it a few minutes before creating another recipe." });
@@ -53,11 +53,20 @@ export default async function handler(req, res) {
 
     let text = '';
     for await (const delta of streamChat({
+      req,
       messages,
       json: true,
       temperature: remix ? 0.6 : 0.8,
       maxTokens: 3000,
       signal: controller.signal,
+      budgetMs: 70_000,
+      onWait: (ms) =>
+        send({
+          type: 'notice',
+          text: ms
+            ? `The free kitchen is busy. Your order is next, in about ${Math.ceil(ms / 1000)} seconds.`
+            : 'The free kitchen is busy. Your order is in the queue and will start printing shortly.',
+        }),
     })) {
       text += delta;
       send({ type: 'delta', text: delta });

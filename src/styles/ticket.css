@@ -126,6 +126,15 @@
   color: #c4c4bc;
 }
 
+.pass__notice {
+  max-width: 40ch;
+  margin: -6px 0 22px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-mono);
+  color: #f3f3ee;
+}
+
 .pass__actions {
   display: flex;
   flex-wrap: wrap;

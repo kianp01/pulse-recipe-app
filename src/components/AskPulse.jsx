@@ -42,7 +42,8 @@ export default function AskPulse({ recipe }) {
       await streamEvents('/api/ask', { recipe, question: q, history }, {
         signal: controller.signal,
         onEvent: (event) => {
-          if (event.type === 'delta') update(index, (turn) => ({ a: turn.a + event.text }));
+          if (event.type === 'notice') update(index, () => ({ notice: event.text }));
+          if (event.type === 'delta') update(index, (turn) => ({ a: turn.a + event.text, notice: null }));
         },
       });
       update(index, () => ({ status: 'done' }));
@@ -70,7 +71,19 @@ export default function AskPulse({ recipe }) {
             <div key={i} className="ask__turn">
               <p className="ask__q">{turn.q}</p>
               <div className={`ask__a ${turn.status === 'error' ? 'is-error' : ''}`}>
-                {turn.a ? <RichText text={turn.a} /> : <span className="typing" aria-label="Pulse is typing"><i /><i /><i /></span>}
+                {turn.a ? (
+                  <RichText text={turn.a} />
+                ) : turn.notice ? (
+                  <p className="ask__notice" role="status">
+                    {turn.notice}
+                  </p>
+                ) : (
+                  <span className="typing" aria-label="Pulse is typing">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                )}
               </div>
             </div>
           ))}

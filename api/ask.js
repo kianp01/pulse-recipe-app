@@ -2,7 +2,7 @@
 // Streams newline-delimited JSON: { type: "delta", text } … { type: "done" } | { type: "error", error }
 import { normalizeRecipe } from '../shared/recipe.js';
 import { HttpError, cleanText, rateLimit, readJson, sendJson, startEventStream } from './_lib/http.js';
-import { mistralConfigured, streamChat } from './_lib/mistral.js';
+import { aiConfigured, streamChat } from './_lib/ai.js';
 import { buildAskMessages } from './_lib/prompts.js';
 
 export default async function handler(req, res) {
@@ -18,8 +18,8 @@ export default async function handler(req, res) {
   const question = cleanText(body.question, 300);
   const recipe = body.recipe && typeof body.recipe === 'object' ? normalizeRecipe(body.recipe) : null;
   if (!question || !recipe) return sendJson(res, 400, { error: 'Ask a question about a recipe.' });
-  if (!mistralConfigured()) {
-    return sendJson(res, 503, { error: 'Answers are not set up yet: add MISTRAL_API_KEY to the server environment.' });
+  if (!aiConfigured(req)) {
+    return sendJson(res, 503, { error: 'No AI provider is available: check AI_PROVIDERS in the server environment.' });
   }
   if (!rateLimit(req, { name: 'ask', limit: 40, windowMs: 10 * 60_000 })) {
     return sendJson(res, 429, { error: 'Lots of questions! Give it a minute and ask again.' });
@@ -33,10 +33,17 @@ export default async function handler(req, res) {
 
   try {
     for await (const delta of streamChat({
+      req,
       messages: buildAskMessages({ recipe, question, history: body.history }),
       temperature: 0.4,
       maxTokens: 500,
       signal: controller.signal,
+      budgetMs: 45_000,
+      onWait: (ms) =>
+        send({
+          type: 'notice',
+          text: ms ? `The free kitchen is busy. Answering in about ${Math.ceil(ms / 1000)} seconds…` : 'The free kitchen is busy. Your question is in the queue…',
+        }),
     })) {
       send({ type: 'delta', text: delta });
     }

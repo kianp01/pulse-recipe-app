@@ -119,6 +119,11 @@ export default function Generating() {
           ) : (
             <>
               <h1 className="pass__title">{done ? 'Order up.' : 'Printing your recipe.'}</h1>
+              {gen.notice && !done && (
+                <p className="pass__notice" role="status">
+                  {gen.notice}
+                </p>
+              )}
               <ol className="pass__stages" aria-label="Progress">
                 {STAGES.map((stage, i) => {
                   const state = i < stageIndex ? 'done' : i === stageIndex ? 'active' : 'pending';

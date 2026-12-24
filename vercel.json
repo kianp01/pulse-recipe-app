@@ -3,8 +3,8 @@
   "framework": "vite",
   "outputDirectory": "dist",
   "functions": {
-    "api/generate.js": { "maxDuration": 60 },
-    "api/ask.js": { "maxDuration": 30 }
+    "api/generate.js": { "maxDuration": 90 },
+    "api/ask.js": { "maxDuration": 60 }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "headers": [
