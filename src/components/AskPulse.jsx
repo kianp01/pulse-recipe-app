@@ -1,6 +1,8 @@
 import { ArrowUp, MessageCircle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { buildAskMessages } from '../../shared/prompts.js';
 import { streamEvents } from '../lib/api.js';
+import { FreeAiError, streamFreeAi, waitNotice } from '../lib/freeAi.js';
 import RichText from './RichText.jsx';
 
 const BORING = /\b(salt|pepper|water|oil|ice)\b/i;
@@ -38,14 +40,35 @@ export default function AskPulse({ recipe }) {
     setThread((t) => [...t, { q, a: '', status: 'streaming' }]);
     const controller = new AbortController();
     controllerRef.current = controller;
+    const append = (text) => update(index, (turn) => ({ a: turn.a + text, notice: null }));
     try {
-      await streamEvents('/api/ask', { recipe, question: q, history }, {
-        signal: controller.signal,
-        onEvent: (event) => {
-          if (event.type === 'notice') update(index, () => ({ notice: event.text }));
-          if (event.type === 'delta') update(index, (turn) => ({ a: turn.a + event.text, notice: null }));
-        },
-      });
+      let answered = false;
+      try {
+        // Ask the free AI straight from the browser, so each cook has their own quota.
+        for await (const text of streamFreeAi({
+          messages: buildAskMessages({ recipe, question: q.slice(0, 300), history }),
+          temperature: 0.4,
+          maxTokens: 500,
+          signal: controller.signal,
+          budgetMs: 60_000,
+          onWait: (ms) => update(index, () => ({ notice: waitNotice(ms, 'question') })),
+        })) {
+          answered = true;
+          append(text);
+        }
+      } catch (error) {
+        if (answered || !(error instanceof FreeAiError)) throw error;
+        console.warn('Free AI unavailable in the browser, asking the server instead:', error.message);
+      }
+      if (!answered) {
+        await streamEvents('/api/ask', { recipe, question: q, history }, {
+          signal: controller.signal,
+          onEvent: (event) => {
+            if (event.type === 'notice') update(index, () => ({ notice: event.text }));
+            if (event.type === 'delta') append(event.text);
+          },
+        });
+      }
       update(index, () => ({ status: 'done' }));
     } catch (error) {
       if (error.name === 'AbortError') return;

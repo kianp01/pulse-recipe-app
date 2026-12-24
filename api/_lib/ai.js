@@ -1,3 +1,4 @@
+import { readChatDeltas, rateLimitWait, sleep } from '../../shared/chat-stream.js';
 import { HttpError } from './http.js';
 
 // Pulse talks to OpenAI-compatible chat APIs, trying each provider in turn until one starts
@@ -48,8 +49,6 @@ const DEFAULT_ORDER = ['pollinations', 'gateway', 'mistral'];
 const CONNECT_TIMEOUT_MS = 20_000;
 // When a keyless provider hasn't answered after this long, we're probably queued behind someone.
 const QUEUE_NOTICE_MS = 4_000;
-// "Your previous request is still running" carries no wait time; check back after this long.
-const BUSY_RETRY_MS = 6_000;
 
 function providerChain(req) {
   const order = (process.env.AI_PROVIDERS || '')
@@ -68,12 +67,11 @@ export function aiConfigured(req) {
 /** Turns a provider's error response into something worth showing a cook. */
 function providerError(provider, status, detail, retryAfterHeader) {
   console.error(`${provider.name} error ${status}: ${detail.slice(0, 500)}`);
-  if (status === 429 || /FREE_LIMIT|rate.?limit/i.test(detail)) {
-    const error = new HttpError(429, 'The free kitchen is slammed right now. Give it a minute and try again.');
-    // Pollinations says "Retry after 20s"; others use the Retry-After header.
-    const seconds = Number(retryAfterHeader) || Number(/retry after (\d+)\s*s/i.exec(detail)?.[1]);
-    error.retryAfterMs = seconds > 0 ? seconds * 1000 : BUSY_RETRY_MS;
-    return error;
+  const waitMs = rateLimitWait(status, detail, retryAfterHeader);
+  if (waitMs) {
+    return Object.assign(new HttpError(429, 'The free kitchen is slammed right now. Give it a minute and try again.'), {
+      retryAfterMs: waitMs,
+    });
   }
   if (status === 401 || status === 403) return new HttpError(502, `The AI kitchen rejected our credentials (${provider.name}).`);
   if (status === 402) return new HttpError(503, `The kitchen is closed: ${provider.name} wants payment for this request.`);
@@ -123,59 +121,12 @@ async function openStream(provider, { messages, json, temperature, maxTokens, si
   }
 }
 
-/** Reads an OpenAI-style server-sent event stream, yielding the text deltas. */
-async function* readDeltas(provider, response) {
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) return;
-    buffer += decoder.decode(value, { stream: true });
-    let newline;
-    while ((newline = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (!line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (payload === '[DONE]') return;
-      let chunk;
-      try {
-        chunk = JSON.parse(payload);
-      } catch {
-        continue;
-      }
-      if (chunk.error) throw providerError(provider, 502, JSON.stringify(chunk.error));
-      const content = chunk.choices?.[0]?.delta?.content;
-      if (typeof content === 'string' && content) yield content;
-      else if (Array.isArray(content)) {
-        const text = content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('');
-        if (text) yield text;
-      }
-    }
-  }
-}
-
-function sleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason || new Error('aborted'));
-      },
-      { once: true },
-    );
-  });
-}
-
 /** Streams from one provider. Resolves to true if it produced text; throws if it failed before that. */
 async function* streamFrom(provider, options) {
   const opened = await openStream(provider, options);
   let produced = false;
   try {
-    for await (const text of readDeltas(provider, opened.response)) {
+    for await (const text of readChatDeltas(opened.response, { onChunkError: (detail) => providerError(provider, 502, detail) })) {
       produced = true;
       yield text;
     }

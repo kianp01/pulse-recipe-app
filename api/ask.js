@@ -3,7 +3,7 @@
 import { normalizeRecipe } from '../shared/recipe.js';
 import { HttpError, cleanText, rateLimit, readJson, sendJson, startEventStream } from './_lib/http.js';
 import { aiConfigured, streamChat } from './_lib/ai.js';
-import { buildAskMessages } from './_lib/prompts.js';
+import { buildAskMessages } from '../shared/prompts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });

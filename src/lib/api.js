@@ -69,3 +69,24 @@ export async function fetchRecipe(id) {
   }
   return (await response.json()).recipe;
 }
+
+/** Hands a recipe the browser wrote to the server to check, illustrate and save. */
+export async function saveGenerated(body, { signal } = {}) {
+  let response;
+  try {
+    response = await fetch('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    throw Object.assign(new Error(OFFLINE_MESSAGE), { status: 0 });
+  }
+  const isJson = (response.headers.get('content-type') || '').includes('json');
+  if (!response.ok || !isJson) {
+    throw Object.assign(new Error(isJson ? await errorMessage(response) : OFFLINE_MESSAGE), { status: isJson ? response.status : 0 });
+  }
+  return (await response.json()).recipe;
+}

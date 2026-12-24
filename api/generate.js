@@ -5,12 +5,11 @@
 //   { type: "delta", text }      raw model output, for live previews
 //   { type: "done", recipe }
 //   { type: "error", error }
-import { normalizeRecipe, parseModelJson } from '../shared/recipe.js';
-import { databaseConfigured, insertRecipe } from './_lib/db.js';
+import { normalizeRecipe } from '../shared/recipe.js';
 import { HttpError, cleanText, rateLimit, readJson, sendJson, startEventStream } from './_lib/http.js';
 import { aiConfigured, streamChat } from './_lib/ai.js';
-import { findPhoto } from './_lib/photos.js';
-import { buildRecipeMessages } from './_lib/prompts.js';
+import { finishRecipe } from './_lib/finish.js';
+import { buildRecipeMessages } from '../shared/prompts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
@@ -72,31 +71,11 @@ export default async function handler(req, res) {
       send({ type: 'delta', text: delta });
     }
 
-    const raw = parseModelJson(text);
-    let recipe = raw && normalizeRecipe({
-      ...raw,
+    const recipe = await finishRecipe(text, {
       prompt: remix ? instruction : prompt,
       remixOf: remix ? { id: body.remix.recipe.id, title: baseRecipe.title } : null,
-      createdAt: new Date().toISOString(),
+      onStage: (stage) => send({ type: 'stage', stage }),
     });
-    if (!recipe || recipe.ingredients.length < 2 || recipe.steps.length < 2) {
-      throw new HttpError(502, 'That recipe came out of the oven a little burnt. Please try again.');
-    }
-
-    send({ type: 'stage', stage: 'photo' });
-    const photo = await findPhoto(recipe.photoQuery, recipe.title);
-    if (photo) recipe = { ...recipe, ...photo };
-
-    if (databaseConfigured()) {
-      send({ type: 'stage', stage: 'saving' });
-      try {
-        recipe = await insertRecipe(recipe);
-      } catch (error) {
-        console.error('Could not save recipe:', error);
-      }
-    }
-    if (!recipe.id) recipe.id = `local-${Date.now().toString(36)}`;
-
     send({ type: 'done', recipe });
   } catch (error) {
     if (controller.signal.aborted) return res.end();
